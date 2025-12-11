@@ -330,7 +330,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 **Vibhor Joshi**
 - Email: jvibhor74@gmail.com
 - LinkedIn: [linkedin.com/in/vibhorjoshi](https://linkedin.com/in/vibhorjoshi)
-- GitHub: [@vibhorjoshi](https://github.com/vibhorjoshi)
+- GitHub: [@vibhorrrrr](https://github.com/vibhorrrrr)
 
 ---
 
