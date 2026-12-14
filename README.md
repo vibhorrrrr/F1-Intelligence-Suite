@@ -6,6 +6,8 @@
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/vibhorrrrr/F1-Intelligence-Suite)
+
 ![Landing page](docs/images/home.webp)
 
 ## What it does

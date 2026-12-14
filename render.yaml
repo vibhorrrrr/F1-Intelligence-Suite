@@ -4,7 +4,10 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:server --workers 2 --threads 4 --timeout 60
+    # One worker fits the free tier's 512 MB; threads handle concurrent callbacks.
+    startCommand: gunicorn app:server --workers 1 --threads 8 --timeout 120
+    healthCheckPath: /
+    autoDeploy: true
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
