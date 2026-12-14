@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 30 380 340" role="img" aria-label="Stylised circuit with an animated car lapping it">
+  <style>
+    .base{fill:none;stroke:#1f1f22;stroke-width:14;stroke-linejoin:round}
+    .edge{fill:none;stroke:#2c2c30;stroke-width:1;stroke-dasharray:2 6}
+    .draw{fill:none;stroke:#ecebe8;stroke-width:1.6;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:d 2.8s cubic-bezier(.22,1,.36,1) .3s forwards}
+    .sector{fill:none;stroke:#e8402f;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:.12 .88;stroke-dashoffset:.12;opacity:0;animation:s 9s linear 3s infinite}
+    .lbl{font:500 10px 'Geist Mono',monospace;fill:#6d6c68;letter-spacing:.06em}
+    .lbl.hi{fill:#a3a29d}
+    @keyframes d{to{stroke-dashoffset:0}}
+    @keyframes s{0%{opacity:1;stroke-dashoffset:.12}100%{opacity:1;stroke-dashoffset:-.88}}
+  </style>
+  <path class="base" d="M80 300 L80 150 Q80 100 130 100 L190 100 Q220 100 232 128 L246 160 Q258 186 286 176 L318 164 Q346 152 340 120 L336 96 Q332 70 356 64 Q382 60 382 90 L384 300 Q384 340 344 340 L230 340 Q205 340 196 316 Q188 296 166 310 L150 330 Q140 340 120 340 Q80 340 80 300 Z"/>
+  <path class="draw" pathLength="1" d="M80 300 L80 150 Q80 100 130 100 L190 100 Q220 100 232 128 L246 160 Q258 186 286 176 L318 164 Q346 152 340 120 L336 96 Q332 70 356 64 Q382 60 382 90 L384 300 Q384 340 344 340 L230 340 Q205 340 196 316 Q188 296 166 310 L150 330 Q140 340 120 340 Q80 340 80 300 Z"/>
+  <path class="sector" pathLength="1" d="M80 300 L80 150 Q80 100 130 100 L190 100 Q220 100 232 128 L246 160 Q258 186 286 176 L318 164 Q346 152 340 120 L336 96 Q332 70 356 64 Q382 60 382 90 L384 300 Q384 340 344 340 L230 340 Q205 340 196 316 Q188 296 166 310 L150 330 Q140 340 120 340 Q80 340 80 300 Z"/>
+  <line x1="68" y1="230" x2="92" y2="230" stroke="#ecebe8" stroke-width="2"/>
+  <text class="lbl hi" x="100" y="234">S/F</text>
+  <text class="lbl" x="100" y="90">T1</text>
+  <text class="lbl" x="262" y="200">T4</text>
+  <text class="lbl" x="362" y="52">T7</text>
+  <text class="lbl" x="392" y="210">DRS</text>
+  <text class="lbl" x="200" y="362">T12</text>
+  <circle r="5" fill="#e8402f">
+    <animateMotion dur="9s" begin="3s" repeatCount="indefinite" path="M80 300 L80 150 Q80 100 130 100 L190 100 Q220 100 232 128 L246 160 Q258 186 286 176 L318 164 Q346 152 340 120 L336 96 Q332 70 356 64 Q382 60 382 90 L384 300 Q384 340 344 340 L230 340 Q205 340 196 316 Q188 296 166 310 L150 330 Q140 340 120 340 Q80 340 80 300 Z" rotate="auto"/>
+  </circle>
+  <circle r="11" fill="#e8402f" opacity=".18">
+    <animateMotion dur="9s" begin="3s" repeatCount="indefinite" path="M80 300 L80 150 Q80 100 130 100 L190 100 Q220 100 232 128 L246 160 Q258 186 286 176 L318 164 Q346 152 340 120 L336 96 Q332 70 356 64 Q382 60 382 90 L384 300 Q384 340 344 340 L230 340 Q205 340 196 316 Q188 296 166 310 L150 330 Q140 340 120 340 Q80 340 80 300 Z"/>
+  </circle>
+</svg>
