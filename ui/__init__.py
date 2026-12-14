@@ -1,5 +1,1 @@
-"""
-F1 Strategy Suite - UI Package
-
-Dashboard and visualization components.
-"""
+"""Dash user interface: theme, shared components and pages."""
