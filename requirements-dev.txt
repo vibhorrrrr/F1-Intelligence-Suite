@@ -1,0 +1,5 @@
+-r requirements.txt
+fastf1>=3.3        # real race data for training / analysis scripts
+pytest>=7.4
+pytest-cov>=4.1
+ruff>=0.5
