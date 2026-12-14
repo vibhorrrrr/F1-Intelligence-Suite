@@ -82,3 +82,4 @@ site/
 # Local tooling
 graphify-out/
 .ruff_cache/
+!models/lap_model_metrics.json

@@ -1,0 +1,62 @@
+{
+  "evaluation": "leave-one-race-out",
+  "events": [
+    "2024 Bahrain",
+    "2024 Saudi Arabia",
+    "2024 Japan",
+    "2024 Spain",
+    "2024 Hungary",
+    "2024 Italy",
+    "2024 United Arab Emirates"
+  ],
+  "summary": {
+    "races": 7,
+    "laps": 5991,
+    "model_mae_s": 0.7325869588955939,
+    "baseline_mae_s": 0.9896658443594288
+  },
+  "folds": [
+    {
+      "race": "2024 Bahrain",
+      "n_laps": 831,
+      "model_mae": 0.5386512723931586,
+      "baseline_mae": 0.850267424681071
+    },
+    {
+      "race": "2024 Saudi Arabia",
+      "n_laps": 685,
+      "model_mae": 0.8542707750897243,
+      "baseline_mae": 1.1948003828822213
+    },
+    {
+      "race": "2024 Japan",
+      "n_laps": 644,
+      "model_mae": 0.7981776049642302,
+      "baseline_mae": 1.1416196354636103
+    },
+    {
+      "race": "2024 Spain",
+      "n_laps": 1010,
+      "model_mae": 0.8626635879467833,
+      "baseline_mae": 0.9518949890634119
+    },
+    {
+      "race": "2024 Hungary",
+      "n_laps": 1071,
+      "model_mae": 0.7818868783434197,
+      "baseline_mae": 0.8996876242439976
+    },
+    {
+      "race": "2024 Italy",
+      "n_laps": 974,
+      "model_mae": 0.7104351688541413,
+      "baseline_mae": 1.1632971961341119
+    },
+    {
+      "race": "2024 United Arab Emirates",
+      "n_laps": 776,
+      "model_mae": 0.568882061669299,
+      "baseline_mae": 0.7871696940470213
+    }
+  ]
+}
