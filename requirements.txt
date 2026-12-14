@@ -2,7 +2,7 @@
 numpy>=1.24
 pandas>=2.0
 plotly>=5.18
-dash>=2.16
+dash>=3.2,<4   # UI styling targets Dash 3 components (Dash 4 replaced the slider/dropdown)
 scikit-learn>=1.3
 requests>=2.31
 gunicorn>=21.2
