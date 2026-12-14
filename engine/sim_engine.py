@@ -156,7 +156,72 @@ class F1SimulationEngine:
         
         # Simulate each lap
         for lap in range(1, self.config.race_laps + 1):
-            # Check for pit stop
+            tire_age += 1
+            
+            # Calculate lap time with all effects
+            base_lap_time = self.tire_model.predict_lap_time(
+                current_compound,
+                tire_age,
+                fuel_load
+            )
+            
+            # Fuel weight is already included by the tyre model (shared constant)
+            lap_time = base_lap_time
+            
+            # Add weather effect
+            weather_delta = self.weather_model.calculate_weather_lap_time_delta(
+                self.weather_model.current_weather,
+                "SLICK"
+            )
+            lap_time += weather_delta
+            
+            # Add traffic effect
+            traffic_delta = self.opponent_model.calculate_traffic_impact(
+                current_position
+            )
+            lap_time += traffic_delta
+            
+            # Random variation (driver errors, etc.)
+            lap_time += np.random.normal(0, 0.15)
+            
+            total_time += lap_time
+            
+            # Consume fuel
+            fuel_load = max(0, fuel_load - self.config.fuel_per_lap)
+            
+            # Record lap data
+            tire_deg = self.tire_model.calculate_degradation(
+                current_compound,
+                tire_age,
+                fuel_load
+            )
+            
+            lap_by_lap_data.append({
+                'lap': lap,
+                'lap_time': lap_time,
+                'compound': current_compound.value,
+                'tire_age': tire_age,
+                'tire_degradation': tire_deg,
+                'fuel_load': fuel_load,
+                'position': current_position,
+                'total_time': total_time
+            })
+            
+            tire_states.append({
+                'lap': lap,
+                'compound': current_compound.value,
+                'age': tire_age,
+                'degradation': tire_deg
+            })
+            
+            # Check for risk events
+            if tire_deg > 0.9:
+                risk_events.append(f"Lap {lap}: Critical tire degradation ({tire_deg:.1%})")
+            
+            if fuel_load < 5.0:
+                risk_events.append(f"Lap {lap}: Low fuel warning ({fuel_load:.1f} kg)")
+
+            # Pit stop at the end of this lap: new tyres from the next lap
             pit_this_lap = False
             if stint_index < len(strategy.pit_stops):
                 if lap == strategy.pit_stops[stint_index].lap:
@@ -175,77 +240,7 @@ class F1SimulationEngine:
                         'compound': current_compound.value,
                         'time_loss': self.config.pit_loss_time
                     })
-            
-            if not pit_this_lap:
-                tire_age += 1
-                
-                # Calculate lap time with all effects
-                base_lap_time = self.tire_model.predict_lap_time(
-                    current_compound,
-                    tire_age,
-                    fuel_load
-                )
-                
-                # Add fuel effect
-                lap_time = self.fuel_model.predict_lap_time_with_fuel(
-                    base_lap_time,
-                    fuel_load,
-                    "NORMAL"
-                )
-                
-                # Add weather effect
-                weather_delta = self.weather_model.calculate_weather_lap_time_delta(
-                    self.weather_model.current_weather,
-                    "SLICK"
-                )
-                lap_time += weather_delta
-                
-                # Add traffic effect
-                traffic_delta = self.opponent_model.calculate_traffic_impact(
-                    current_position
-                )
-                lap_time += traffic_delta
-                
-                # Random variation (driver errors, etc.)
-                lap_time += np.random.normal(0, 0.15)
-                
-                total_time += lap_time
-                
-                # Consume fuel
-                fuel_load = max(0, fuel_load - self.config.fuel_per_lap)
-                
-                # Record lap data
-                tire_deg = self.tire_model.calculate_degradation(
-                    current_compound,
-                    tire_age,
-                    fuel_load
-                )
-                
-                lap_by_lap_data.append({
-                    'lap': lap,
-                    'lap_time': lap_time,
-                    'compound': current_compound.value,
-                    'tire_age': tire_age,
-                    'tire_degradation': tire_deg,
-                    'fuel_load': fuel_load,
-                    'position': current_position,
-                    'total_time': total_time
-                })
-                
-                tire_states.append({
-                    'lap': lap,
-                    'compound': current_compound.value,
-                    'age': tire_age,
-                    'degradation': tire_deg
-                })
-                
-                # Check for risk events
-                if tire_deg > 0.9:
-                    risk_events.append(f"Lap {lap}: Critical tire degradation ({tire_deg:.1%})")
-                
-                if fuel_load < 5.0:
-                    risk_events.append(f"Lap {lap}: Low fuel warning ({fuel_load:.1f} kg)")
-        
+
         # Calculate final position (simplified)
         final_position = max(1, starting_position - (overtakes // 2))
         
