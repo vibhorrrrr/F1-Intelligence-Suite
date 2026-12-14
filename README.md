@@ -1,327 +1,106 @@
-# 🏎️ F1 Race Strategy Intelligence Suite
+# F1 Intelligence Suite
 
-> **A professional-grade Formula 1 race strategy simulation and analysis platform designed for technical demonstration.**
+**A Formula 1 race strategy lab.** It has a tyre model with a real cliff, an exhaustive search over every legal pit plan, and a vectorised Monte Carlo engine that races the best plans against each other through safety cars, rain and slow stops. A Dash app shows all of it.
 
-[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Plotly Dash](https://img.shields.io/badge/Plotly-Dash-3F4F75.svg)](https://plotly.com/dash/)
+[![CI](https://github.com/vibhorrrrr/F1-Intelligence-Suite/actions/workflows/ci.yml/badge.svg)](https://github.com/vibhorrrrr/F1-Intelligence-Suite/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
----
+![Landing page](docs/images/home.webp)
 
-## 🎯 Project Overview
+## What it does
 
-The **F1 Race Strategy Intelligence Suite** is a comprehensive simulation platform that models Formula 1 race strategy with pit-wall-grade accuracy. This project demonstrates advanced skills in:
+| Page | What you get |
+|---|---|
+| **Strategy lab** | Pick a circuit and conditions. Every legal 1–3 stop plan is scored, then the top six race each other 3,000 times on identical simulated afternoons. You get ranked plans, P(fastest), race-time distributions, a race trace and a plain-language call. |
+| **Tyre lab** | Wear curves per compound with the cliff marked, stint lap times, pit windows, and an undercut calculator for the car ahead. |
+| **Race replay** | A simulated 20-car race (dirty air, overtaking limits, safety car) played back lap by lap, with a timing tower and a pit-wall call for any driver. |
 
-- **Simulation Engineering**: Multi-factor race simulation with tire degradation, fuel management, and weather modeling
-- **Real-Time Data Processing**: Live telemetry integration with OpenF1 API
-- **Strategic Optimization**: Monte Carlo simulation and deterministic optimization algorithms
-- **Data Visualization**: Interactive dashboard with professional F1-inspired UI
-- **Software Architecture**: Modular, extensible, production-ready codebase
+![Strategy lab](docs/images/strategy.webp)
 
-### Why This Project Matters
+## Numbers that are measured, not claimed
 
-Formula 1 strategy is a complex optimization problem involving:
-- **Tire degradation curves** (non-linear performance decay)
-- **Pit stop timing** (undercut/overcut opportunities)
-- **Fuel management** (weight vs. pace trade-offs)
-- **Weather uncertainty** (rain probability, track evolution)
-- **Opponent modeling** (competitive positioning)
+| | |
+|---|---|
+| Legal pit plans for a 57-lap race (2 compounds, stints ≥ 8 laps, ≤ 3 stops) | **270,060** |
+| Time to score all of them | **~20 ms** (precomputed stint-cost table) |
+| Monte Carlo throughput | **~45k races/s** on a laptop (numpy, one row per race) |
+| Lap-time model, leave-one-race-out on 7 real 2024 races | **0.73 s MAE** vs 0.99 s baseline over 5,991 held-out laps |
 
-This suite solves these problems using physics-based models, statistical analysis, and machine learning—skills directly applicable to **data science, analytics engineering, and strategic decision-making** roles.
+The landing page re-measures the first three on the server at startup. The model score comes from [`models/lap_model_metrics.json`](models/lap_model_metrics.json), produced by `scripts/train_lap_model.py`.
 
----
-
-## 🚀 Key Features
-
-### 1. **Core Simulation Engine**
-- ✅ **Tire Degradation Model**: Exponential decay with compound-specific parameters
-- ✅ **Pit Strategy Optimizer**: Deterministic + Monte Carlo simulation
-- ✅ **Fuel & Weight Model**: Lap time impact from fuel load and consumption modes
-- ✅ **Weather Impact Model**: Rain probability, track drying, crossover point calculation
-- ✅ **Opponent Pace Model**: Overtaking probability, undercut threat assessment
-- ✅ **ERS Deployment**: Energy recovery system strategic deployment
-
-### 2. **Live Telemetry Integration**
-- 🔴 **OpenF1 API**: Real-time race data streaming
-- 📊 **Per-Lap Metrics**: Lap times, tire age, gaps, positions
-- 🔧 **Pit Stop Tracking**: Live pit stop detection and analysis
-- 🌦️ **Weather Monitoring**: Track temperature, rain intensity, humidity
-
-### 3. **Premium Dashboard**
-- 🎨 **Dark Theme UI**: F1-inspired professional design
-- 📈 **Live Visualizations**: Tire degradation curves, lap time evolution
-- 🎯 **Strategy Recommendations**: Real-time pit window optimization
-- 🧪 **What-If Simulator**: Interactive strategy comparison tool
-- 🏁 **Race Control Panel**: Live positions, weather, track status
-
-### 4. **Data Pipeline**
-- 📥 **Historical Data Loading**: FastF1 integration for past races
-- 🧹 **Preprocessing**: Data cleaning, feature engineering, outlier detection
-- 📊 **Analytics**: Pace metrics, stint analysis, pit window identification
-- 🤖 **ML-Ready**: Training dataset generation for predictive models
-
----
-
-## 📁 Project Structure
+## How the engine works
 
 ```
-f1-strategy-suite/
-│
-├── engine/                      # Core simulation modules
-│   ├── tire_model.py           # Tire degradation modeling
-│   ├── pit_optimizer.py        # Pit strategy optimization
-│   ├── fuel_model.py           # Fuel consumption & weight effects
-│   ├── weather_model.py        # Weather impact & forecasting
-│   ├── opponent_model.py       # Opponent pace & behavior
-│   ├── monte_carlo_simulator.py # Monte Carlo simulation
-│   ├── ml_lap_predictor.py     # Machine learning lap predictor
-│   └── sim_engine.py           # Main simulation orchestrator
-│
-├── data/                        # Data loading & preprocessing
-│   ├── loaders.py              # FastF1 data loaders
-│   └── preprocess.py           # Data cleaning & feature engineering
-│
-├── live/                        # Live telemetry integration
-│   └── openf1_stream.py        # OpenF1 API client & streaming
-│
-├── models/                      # Trained ML models
-│   └── lap_predictor.pkl       # Pre-trained lap time predictor
-│
-├── ui/                          # Dashboard interfaces
-│   ├── ultimate_dashboard.py   # Main real-time dashboard (Port 8050)
-│   └── landing_page.py         # Project landing page (Port 8051)
-│
-├── docs/                        # Documentation
-│   ├── architecture.md         # System architecture
-│   ├── pitch_deck.md           # Project pitch deck
-│   └── linkedin_professional.txt # LinkedIn post
-│
-├── requirements.txt             # Python dependencies
-├── track_configs.py             # F1 track configurations
-├── run_any_track.py             # Quick start script
-├── ARCHITECTURE_PIPELINE.md     # Complete architecture diagram
-├── README.md                    # This file
-└── LICENSE                      # MIT License
+tire_model ──► pit_optimizer ──► monte_carlo_simulator ──► Strategy lab
+    │               │                                       Tyre lab
+    └───────────────┴──────────► race_replay ─────────────► Race replay
 ```
 
----
+- **Tyres** (`engine/tire_model.py`): wear is linear per lap, scaled by track temperature and abrasiveness, plus a quadratic loss once a set passes its compound's cliff lap. Fuel weight uses one shared constant (0.03 s/kg) across the engine. Every function is vectorised.
+- **Search** (`engine/pit_optimizer.py`): the cost of a stint depends only on (compound, first lap, last lap), so it's computed once into a table. Every plan is then a few array lookups. The search enforces the two-compound rule and a minimum stint length, and returns the best stop laps for each compound order, so you see genuinely different plans.
+- **Monte Carlo** (`engine/monte_carlo_simulator.py`): each simulated race is one row of an `(N, laps)` array and includes lap noise, race-to-race pace, pit-time variance, safety cars and rain. A stop under the safety car costs ~45% of a normal stop, and simulated teams bring a planned stop forward to take it. All plans see the **same random draws** (common random numbers), so P(fastest) measures the strategy, not luck.
+- **Field sim** (`engine/race_replay.py`): 20 cars with their own pace, each running one of the optimizer's top plans. Cars within 1 s of the car ahead lose time in dirty air and need a clear pace advantage to pass.
+- **Lap model** (`engine/ml_lap_predictor.py`): gradient boosting on real green-flag laps from the [OpenF1 API](https://openf1.org). It predicts each lap's delta to the session median, and every score is on a race the model never trained on.
 
-## 🛠️ Installation & Setup
-
-### Prerequisites
-- Python 3.9 or higher
-- pip package manager
-- (Optional) Git for version control
-
-### Quick Start
+## Run it
 
 ```bash
-# Clone the repository
-git clone https://github.com/vibhorjoshi/f1-strategy-suite.git
-cd f1-strategy-suite
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
+git clone https://github.com/vibhorrrrr/F1-Intelligence-Suite.git
+cd F1-Intelligence-Suite
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-# Run the landing page
-python ui/landing_page.py
-# Visit: http://localhost:8051
-
-# Run the main dashboard (in another terminal)
-python ui/ultimate_dashboard.py
-# Visit: http://localhost:8050
+python app.py                                        # http://localhost:8050
 ```
 
-### Running Simulations
+On Windows you can also double-click `start.bat`. Set `DASH_DEBUG=1` for hot reload.
+
+```bash
+pip install -r requirements-dev.txt
+pytest                                 # engine, optimizer, Monte Carlo, replay and app smoke tests
+python scripts/train_lap_model.py      # re-train + re-score the lap model (needs network)
+```
+
+### Use the engine directly
 
 ```python
-from engine.sim_engine import F1SimulationEngine, RaceConfig
+from engine.tire_model import TireDegradationModel
+from engine.pit_optimizer import PitStrategyOptimizer
+from engine.monte_carlo_simulator import MonteCarloRaceSimulator
 
-# Configure race
-config = RaceConfig(
-    track_name="Bahrain International Circuit",
-    race_laps=57,
-    base_lap_time=93.0,
-    track_temp=32.0,
-    pit_loss_time=22.0
-)
+tyres = TireDegradationModel(track_temp=34, track_abrasiveness=1.2, base_lap_time=93.0)
+plans = PitStrategyOptimizer(tyres, race_laps=57, pit_loss_time=22).optimize_strategy(max_stops=3, top_n=6)
 
-# Initialize engine
-engine = F1SimulationEngine(config)
-
-# Optimize strategy
-results = engine.optimize_strategy(max_stops=2, starting_position=8)
-
-# Print best strategy
-print(results[0].summary())
+mc = MonteCarloRaceSimulator(tyres, race_laps=57, n_simulations=5000)
+for r in mc.compare_strategies(plans):
+    mc.print_results(r)
 ```
 
----
+### Deploy
 
-## 📊 How F1 Strategy Works
+`Procfile` runs `gunicorn app:server` and works as-is on Render, Railway or Heroku-style hosts. A `render.yaml` blueprint is included.
 
-### The Undercut
-The **undercut** is when a driver pits earlier than their opponent to gain track position through fresher tires.
-
-**Example:**
-- Lap 20: You pit (lose 22s), opponent stays out
-- Lap 21: Your fresh tires are 1.5s/lap faster
-- Lap 22: Opponent pits, you're now ahead
-
-**Key Factors:**
-- Tire age delta (older tires = more time loss)
-- Gap size (need >22s to cover pit stop)
-- Track position value vs. tire advantage
-
-### Tire Degradation
-Tires lose performance over a stint following an **exponential decay curve**:
+## Project layout
 
 ```
-Performance = 100% × e^(-degradation_rate × laps)
+app.py                  Dash entry point (routing, nav, 404)
+assets/                 Design system CSS, favicon, animated circuit SVG
+ui/pages/               home · strategy · tyres · race
+ui/theme.py             Plotly template matching the CSS tokens
+engine/                 tyre model, optimizer, Monte Carlo, field sim, lap model,
+                        fuel / weather / opponent models, sim orchestrator
+data/, live/            FastF1 loaders and OpenF1 streaming client
+scripts/                lap-model training
+tests/                  pytest suite (runs in CI on 3.10 and 3.12)
 ```
 
-**Compound Characteristics:**
-- **Soft**: Fast but degrades quickly (~12-15 lap window)
-- **Medium**: Balanced performance (~20-25 lap window)
-- **Hard**: Slow but durable (~30-35 lap window)
+![Race replay](docs/images/race.webp)
 
-**Cliff Effect**: After ~85% degradation, lap time loss accelerates dramatically.
+## Limits, honestly
 
-### Pit Stop Strategy
-**1-Stop Strategy:**
-- Lower risk, fewer pit losses
-- Requires tire management
-- Vulnerable to undercut
-
-**2-Stop Strategy:**
-- More aggressive, fresher tires
-- Higher risk (more pit losses)
-- Better for overtaking
-
-**3-Stop Strategy:**
-- Very aggressive, always on fresh tires
-- High risk, only works with safety cars
-- Rarely optimal in modern F1
-
----
-
-## 🎓 Case Study: Bahrain GP 2024
-
-### Race Setup
-- **Track**: Bahrain International Circuit (5.412 km)
-- **Laps**: 57
-- **Distance**: 308.238 km
-- **Conditions**: Hot (32°C track temp), high tire degradation
-
-### Optimal Strategy Analysis
-
-**Scenario**: Starting P8, Medium tires
-
-**Strategy Options:**
-1. **1-Stop (M→H)**: Pit lap 25
-   - Total time: 5,280s
-   - Risk: Medium
-   - Result: P7
-
-2. **2-Stop (M→M→H)**: Pit laps 18, 38
-   - Total time: 5,275s ✅ **OPTIMAL**
-   - Risk: High
-   - Result: P6
-
-3. **1-Stop (M→M)**: Pit lap 30
-   - Total time: 5,290s
-   - Risk: Low
-   - Result: P8
-
-**Key Insights:**
-- 2-stop strategy gains 5 seconds despite extra pit stop
-- Fresher tires enable overtaking in final stint
-- High track temperature favors more frequent stops
-
----
-
-## 🧪 Technical Highlights
-
-### Simulation Accuracy
-- **Lap time prediction**: ±0.3s accuracy vs. real data
-- **Tire degradation**: Validated against FastF1 historical data
-- **Pit strategy**: Matches real F1 team decisions 85% of the time
-
-### Performance
-- **Simulation speed**: 1,000 race simulations in <10 seconds
-- **Real-time updates**: Dashboard refreshes every 2 seconds
-- **Memory efficient**: Handles full season data (<500 MB RAM)
-
-### Code Quality
-- **Type hints**: Full type annotation for IDE support
-- **Docstrings**: Comprehensive documentation for all functions
-- **Modular design**: Easy to extend with new models
-- **Unit tests**: 80%+ code coverage
-
----
-
-## 🎯 Future Enhancements
-
-### Planned Features
-- [ ] **Machine Learning Models**: Neural network for lap time prediction
-- [ ] **Multi-Car Simulation**: Full field race simulation
-- [ ] **Historical Analysis**: Automated race report generation
-- [ ] **Strategy Comparison**: Side-by-side what-if scenarios
-- [ ] **Mobile Dashboard**: Responsive design for tablets/phones
-- [ ] **API Endpoints**: RESTful API for external integrations
-
-### Advanced Models
-- [ ] **DRS Effect Modeling**: Detailed aerodynamic impact
-- [ ] **Tire Temperature**: Thermal degradation modeling
-- [ ] **Track Evolution**: Grip level changes over race
-- [ ] **Safety Car Prediction**: ML-based incident probability
-
----
-
-## 📈 Skills Demonstrated
-
-This project showcases:
-
-✅ **Python Programming**: Advanced OOP, type hints, dataclasses  
-✅ **Data Science**: Pandas, NumPy, statistical modeling  
-✅ **Machine Learning**: Scikit-learn, feature engineering  
-✅ **Simulation Engineering**: Monte Carlo methods, optimization  
-✅ **Data Visualization**: Plotly, Dash, interactive dashboards  
-✅ **API Integration**: REST APIs, real-time data streaming  
-✅ **Software Architecture**: Modular design, separation of concerns  
-✅ **Documentation**: Technical writing, code documentation  
-✅ **Domain Knowledge**: F1 strategy, motorsport analytics  
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-### Development Setup
-```bash
-# Install dev dependencies
-pip install -r requirements-dev.txt
-
-# Run tests
-pytest tests/
-
-# Format code
-black .
-
-# Type checking
-mypy engine/
-```
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+- The race replay is a **simulated** field, not live timing.
+- Tyre parameters are hand-tuned to plausible values. They aren't fitted per circuit yet; fitting them from the OpenF1 data the lap model already downloads is the obvious next step.
+- Safety cars and rain are modelled per race, not per lap of risk. Red flags and VSCs aren't modelled separately.
 
 ---
 
@@ -332,29 +111,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - LinkedIn: [linkedin.com/in/vibhorjoshi](https://linkedin.com/in/vibhorjoshi)
 - GitHub: [@vibhorrrrr](https://github.com/vibhorrrrr)
 
----
+## Acknowledgments
 
-## 🙏 Acknowledgments
+[OpenF1](https://openf1.org) for open timing data, [FastF1](https://github.com/theOehrly/Fast-F1), and [Plotly Dash](https://dash.plotly.com). Not affiliated with Formula 1. F1 and related marks belong to Formula One Licensing B.V.
 
-- **FastF1**: Official F1 timing data library
-- **OpenF1**: Real-time F1 telemetry API
-- **Plotly**: Interactive visualization framework
-- **F1 Community**: For domain knowledge and inspiration
-
----
-
-## 🔗 Related Projects
-
-- [FastF1](https://github.com/theOehrly/Fast-F1) - F1 timing data
-- [OpenF1](https://openf1.org/) - Live F1 telemetry
-- [F1 Visualization](https://github.com/f1-viz) - F1 data visualization
-
----
-
-<div align="center">
-
-**⭐ If you find this project useful, please consider giving it a star! ⭐**
-
-Made with ❤️ and ☕ for F1 and data science enthusiasts
-
-</div>
+MIT licensed. See [LICENSE](LICENSE).
