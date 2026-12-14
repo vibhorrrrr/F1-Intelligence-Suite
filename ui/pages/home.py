@@ -1,5 +1,7 @@
 """Landing page. Every number on it is measured from the engine at startup."""
 
+import json
+import os
 import time
 from functools import lru_cache
 
@@ -14,6 +16,19 @@ from ui.components import graph
 from ui.theme import ACCENT, TEXT_3, tyre_color
 
 LAPS = 57
+METRICS = os.path.join(os.path.dirname(__file__), "..", "..", "models", "lap_model_metrics.json")
+
+
+def _ml_fact():
+    try:
+        with open(METRICS) as f:
+            m = json.load(f)["summary"]
+    except (OSError, KeyError, ValueError):
+        return None
+    return html.Li([html.Span("Lap model", className="fact-k"),
+                    html.Span(f"Trained on real OpenF1 laps and scored on races it never saw: {m['model_mae_s']:.2f}s "
+                              f"mean error vs {m['baseline_mae_s']:.2f}s for a tyre-age baseline, over "
+                              f"{m['laps']:,} laps from {m['races']} races.", className="fact-v")])
 
 
 @lru_cache(maxsize=1)
@@ -155,6 +170,7 @@ def layout():
                              html.Span("Old-tyre lap vs out-lap, with a cold-tyre penalty and an explicit gap convention.", className="fact-v")]),
                     html.Li([html.Span("Field sim", className="fact-k"),
                              html.Span("Twenty cars, dirty air and pass thresholds drive the race replay.", className="fact-v")]),
+                    _ml_fact(),
                 ], className="fact-list"),
             ], className="split"),
         ], className="wrap"), className="section"),
