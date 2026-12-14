@@ -1,310 +1,208 @@
 """
 F1 Tire Degradation Model
 
-This module implements tire degradation modeling using both physics-based
-and machine learning approaches. It simulates how tire performance degrades
-over a stint based on compound, track temperature, fuel load, and driving style.
+Physics-inspired tyre model:
+
+* **Linear wear phase** - each lap on a set costs a roughly constant amount
+  of time (compound, temperature and abrasiveness dependent).
+* **Cliff phase** - once a set passes its cliff lap, losses grow
+  quadratically, which is what forces a stop in practice.
+* **Fuel** is handled with one shared constant (``FUEL_EFFECT_S_PER_KG``) so
+  every module in the engine agrees on the weight penalty.
+
+All lap-time functions accept scalars or numpy arrays, which lets the Monte
+Carlo simulator evaluate thousands of races in one vectorised pass.
 """
 
-import numpy as np
-from typing import Dict, List, Tuple, Optional
 from dataclasses import dataclass
 from enum import Enum
+from typing import Dict, List, Tuple, Union
+
+import numpy as np
+
+ArrayLike = Union[int, float, np.ndarray]
+
+# Shared physical constants (used by every engine module)
+FUEL_EFFECT_S_PER_KG = 0.03  # seconds of lap time per kg of fuel
+START_FUEL_KG = 110.0
+FUEL_PER_LAP_KG = 1.7
 
 
 class TireCompound(Enum):
-    """F1 tire compounds with their characteristics"""
+    """F1 tire compounds."""
     SOFT = "SOFT"
     MEDIUM = "MEDIUM"
     HARD = "HARD"
     INTERMEDIATE = "INTERMEDIATE"
     WET = "WET"
 
+    @property
+    def is_dry(self) -> bool:
+        return self in (TireCompound.SOFT, TireCompound.MEDIUM, TireCompound.HARD)
+
+    @property
+    def short(self) -> str:
+        return self.value[0]
+
+
+COMPOUND_COLORS = {
+    TireCompound.SOFT: "#FF3B3B",
+    TireCompound.MEDIUM: "#FFD12E",
+    TireCompound.HARD: "#EDEDED",
+    TireCompound.INTERMEDIATE: "#3DDC84",
+    TireCompound.WET: "#3B82F6",
+}
+
 
 @dataclass
 class TireState:
-    """Current state of a tire set"""
+    """Current state of a tire set."""
     compound: TireCompound
     age_laps: int
-    degradation_level: float  # 0.0 (new) to 1.0 (fully degraded)
-    temperature: float  # Celsius
-    pressure: float  # PSI
+    degradation_level: float  # 0.0 (new) .. 1.0 (at/after the cliff)
+    temperature: float
+    pressure: float
 
 
 class TireDegradationModel:
     """
-    Models tire degradation using exponential decay with compound-specific parameters.
-    
-    The model accounts for:
-    - Compound hardness (Soft degrades faster than Hard)
-    - Track temperature (higher temp = faster degradation)
-    - Fuel load (heavier car = more tire stress)
-    - Track characteristics (abrasiveness factor)
+    Compound-aware tyre model with a linear wear phase and a cliff.
+
+    Lap time = base + compound pace + fuel + wear(age) + cliff(age) + traffic
     """
-    
-    # Base degradation rates per lap (% performance loss)
-    BASE_DEGRADATION_RATES = {
-        TireCompound.SOFT: 0.08,      # ~12-15 lap optimal window
-        TireCompound.MEDIUM: 0.05,    # ~20-25 lap optimal window
-        TireCompound.HARD: 0.035,     # ~30-35 lap optimal window
-        TireCompound.INTERMEDIATE: 0.06,
-        TireCompound.WET: 0.04,
+
+    # Seconds lost per lap of tyre age in the linear phase (at 30C, abrasiveness 1.0)
+    WEAR_S_PER_LAP = {
+        TireCompound.SOFT: 0.085,
+        TireCompound.MEDIUM: 0.055,
+        TireCompound.HARD: 0.035,
+        TireCompound.INTERMEDIATE: 0.07,
+        TireCompound.WET: 0.05,
     }
-    
-    # Lap time delta when new (seconds faster than baseline)
+
+    # Lap at which the set falls off the cliff (at reference conditions)
+    CLIFF_LAP = {
+        TireCompound.SOFT: 18,
+        TireCompound.MEDIUM: 30,
+        TireCompound.HARD: 42,
+        TireCompound.INTERMEDIATE: 26,
+        TireCompound.WET: 32,
+    }
+
+    # Quadratic penalty coefficient past the cliff (s / lap^2)
+    CLIFF_SEVERITY = 0.06
+
+    # Pace offset of a new set relative to the base lap (dry conditions)
     COMPOUND_PACE = {
-        TireCompound.SOFT: -0.8,      # Softs are fastest
-        TireCompound.MEDIUM: -0.3,
-        TireCompound.HARD: 0.0,       # Hard is baseline
+        TireCompound.SOFT: -0.75,
+        TireCompound.MEDIUM: -0.35,
+        TireCompound.HARD: 0.0,
         TireCompound.INTERMEDIATE: 2.5,
         TireCompound.WET: 5.0,
     }
-    
+
+    # Kept for backwards compatibility with older callers
+    BASE_DEGRADATION_RATES = WEAR_S_PER_LAP
+
     def __init__(
         self,
         track_temp: float = 30.0,
         track_abrasiveness: float = 1.0,
-        base_lap_time: float = 90.0
+        base_lap_time: float = 90.0,
     ):
-        """
-        Initialize tire degradation model.
-        
-        Args:
-            track_temp: Track temperature in Celsius
-            track_abrasiveness: Track surface factor (0.8-1.2, 1.0 = average)
-            base_lap_time: Baseline lap time in seconds (on Hard tires)
-        """
         self.track_temp = track_temp
         self.track_abrasiveness = track_abrasiveness
         self.base_lap_time = base_lap_time
-        
-    def calculate_degradation(
-        self,
-        compound: TireCompound,
-        lap_number: int,
-        fuel_load: float = 100.0
-    ) -> float:
-        """
-        Calculate tire degradation level at a given lap.
-        
-        Args:
-            compound: Tire compound
-            lap_number: Number of laps on this tire set
-            fuel_load: Current fuel load in kg
-            
-        Returns:
-            Degradation level (0.0 = new, 1.0 = fully degraded)
-        
-        Raises:
-            ValueError: If lap_number is negative
-        """
-        if lap_number < 0:
-            raise ValueError(f"Lap number must be non-negative, got {lap_number}")
-        
-        base_rate = self.BASE_DEGRADATION_RATES[compound]
-        
-        # Temperature factor (higher temp = more degradation)
-        # Optimal around 25-30°C, increases above and below
+
+    # ------------------------------------------------------------------ factors
+    @property
+    def stress_factor(self) -> float:
+        """Multiplier on wear from temperature and surface (1.0 = reference)."""
         if self.track_temp > 30.0:
-            temp_factor = 1.0 + 0.02 * (self.track_temp - 30.0)
+            temp = 1.0 + 0.025 * (self.track_temp - 30.0)
         else:
-            temp_factor = 1.0 + 0.01 * (30.0 - self.track_temp)
-        
-        # Fuel load factor (heavier = more degradation)
-        fuel_factor = 1.0 + (fuel_load / 110.0) * 0.15
-        
-        # Combined degradation rate
-        effective_rate = base_rate * temp_factor * fuel_factor * self.track_abrasiveness
-        
-        # Exponential degradation curve (cliff effect after optimal window)
-        degradation = 1.0 - np.exp(-effective_rate * lap_number)
-        
-        return min(degradation, 1.0)
-    
+            temp = 1.0 + 0.008 * (30.0 - self.track_temp)  # graining when cold
+        return temp * self.track_abrasiveness
+
+    def wear_rate(self, compound: TireCompound) -> float:
+        return self.WEAR_S_PER_LAP[compound] * self.stress_factor
+
+    def cliff_lap(self, compound: TireCompound) -> float:
+        return self.CLIFF_LAP[compound] / self.stress_factor
+
+    # --------------------------------------------------------------- core model
+    def tyre_time_loss(self, compound: TireCompound, age: ArrayLike, fuel_load: ArrayLike = 0.0) -> ArrayLike:
+        """Seconds lost to tyre wear at a given tyre age (vectorised)."""
+        age = np.asarray(age, dtype=float)
+        # Heavier car works the tyres harder (up to +10% wear when full)
+        fuel_mult = 1.0 + 0.10 * np.asarray(fuel_load, dtype=float) / START_FUEL_KG
+        linear = self.wear_rate(compound) * age * fuel_mult
+        past_cliff = np.maximum(0.0, age - self.cliff_lap(compound))
+        out = linear + self.CLIFF_SEVERITY * past_cliff ** 2
+        return out if out.ndim else float(out)
+
+    def calculate_degradation(self, compound: TireCompound, lap_number: int, fuel_load: float = 100.0) -> float:
+        """
+        Normalised degradation level: 0.0 = new, 1.0 = at the cliff.
+
+        Raises:
+            ValueError: if lap_number is negative.
+        """
+        if np.any(np.asarray(lap_number) < 0):
+            raise ValueError(f"Lap number must be non-negative, got {lap_number}")
+        fuel_mult = 1.0 + 0.10 * fuel_load / START_FUEL_KG
+        level = np.clip(np.asarray(lap_number, dtype=float) * fuel_mult / self.cliff_lap(compound), 0.0, 1.0)
+        return level if level.ndim else float(level)
+
     def predict_lap_time(
         self,
         compound: TireCompound,
-        lap_number: int,
-        fuel_load: float = 100.0,
-        traffic_delta: float = 0.0
-    ) -> float:
-        """
-        Predict lap time based on tire state and conditions.
-        
-        Args:
-            compound: Tire compound
-            lap_number: Number of laps on this tire set
-            fuel_load: Current fuel load in kg
-            traffic_delta: Additional time lost to traffic (seconds)
-            
-        Returns:
-            Predicted lap time in seconds
-        """
-        # Base lap time with compound advantage
-        lap_time = self.base_lap_time + self.COMPOUND_PACE[compound]
-        
-        # Fuel effect (roughly 0.03s per kg)
-        fuel_delta = fuel_load * 0.03
-        
-        # Tire degradation effect
-        degradation = self.calculate_degradation(compound, lap_number, fuel_load)
-        
-        # Degradation adds time (up to 3 seconds on fully worn tires)
-        deg_delta = degradation * 3.0
-        
-        # Cliff effect: after 90% degradation, time loss accelerates
-        if degradation > 0.9:
-            cliff_factor = (degradation - 0.9) * 10  # 0 to 1
-            deg_delta += cliff_factor * 2.0  # Additional 2 seconds at the cliff
-        
-        total_lap_time = lap_time + fuel_delta + deg_delta + traffic_delta
-        
-        return total_lap_time
-    
+        lap_number: ArrayLike,
+        fuel_load: ArrayLike = 100.0,
+        traffic_delta: ArrayLike = 0.0,
+    ) -> ArrayLike:
+        """Predict lap time (seconds) for a tyre age / fuel load. Vectorised."""
+        return (
+            self.base_lap_time
+            + self.COMPOUND_PACE[compound]
+            + FUEL_EFFECT_S_PER_KG * np.asarray(fuel_load, dtype=float)
+            + self.tyre_time_loss(compound, lap_number, fuel_load)
+            + traffic_delta
+        )
+
+    # ------------------------------------------------------------------ helpers
     def generate_stint_profile(
         self,
         compound: TireCompound,
         stint_length: int,
-        initial_fuel: float = 110.0,
-        fuel_per_lap: float = 1.6
+        initial_fuel: float = START_FUEL_KG,
+        fuel_per_lap: float = FUEL_PER_LAP_KG,
     ) -> List[Dict[str, float]]:
-        """
-        Generate complete stint profile with lap-by-lap predictions.
-        
-        Args:
-            compound: Tire compound
-            stint_length: Number of laps in stint
-            initial_fuel: Starting fuel load in kg
-            fuel_per_lap: Fuel consumption per lap in kg
-            
-        Returns:
-            List of lap data dictionaries
-        """
+        """Lap-by-lap predictions for a stint."""
         profile = []
-        
         for lap in range(1, stint_length + 1):
-            fuel_load = max(0, initial_fuel - (lap - 1) * fuel_per_lap)
-            degradation = self.calculate_degradation(compound, lap, fuel_load)
-            lap_time = self.predict_lap_time(compound, lap, fuel_load)
-            
+            fuel = max(0.0, initial_fuel - (lap - 1) * fuel_per_lap)
+            lap_time = self.predict_lap_time(compound, lap, fuel)
             profile.append({
-                'lap': lap,
-                'compound': compound.value,
-                'fuel_load': fuel_load,
-                'degradation': degradation,
-                'lap_time': lap_time,
-                'delta_to_new': lap_time - (self.base_lap_time + self.COMPOUND_PACE[compound])
+                "lap": lap,
+                "compound": compound.value,
+                "fuel_load": fuel,
+                "degradation": self.calculate_degradation(compound, lap, fuel),
+                "lap_time": lap_time,
+                "delta_to_new": self.tyre_time_loss(compound, lap, fuel),
             })
-        
         return profile
-    
-    def optimal_pit_window(
-        self,
-        compound: TireCompound,
-        max_stint_length: int = 40
-    ) -> Tuple[int, int]:
-        """
-        Calculate optimal pit window for a compound.
-        
-        Args:
-            compound: Tire compound
-            max_stint_length: Maximum possible stint length
-            
-        Returns:
-            Tuple of (earliest_optimal_lap, latest_optimal_lap)
-        """
-        # Find when degradation crosses thresholds
-        earliest = None
-        latest = None
-        
-        for lap in range(1, max_stint_length + 1):
-            deg = self.calculate_degradation(compound, lap)
-            
-            # Optimal window: 60% to 85% degradation
-            if deg >= 0.6 and earliest is None:
-                earliest = lap
-            if deg >= 0.85 and latest is None:
-                latest = lap
-                break
-        
-        if earliest is None:
-            earliest = max_stint_length // 2
-        if latest is None:
-            latest = max_stint_length
-        
-        return (earliest, latest)
 
-
-class MLTireDegradationModel:
-    """
-    Machine learning-based tire degradation model using historical data.
-    
-    This is a placeholder for future ML implementation using:
-    - Random Forest or Gradient Boosting
-    - Features: compound, track temp, lap number, fuel load, track characteristics
-    - Target: lap time delta
-    """
-    
-    def __init__(self):
-        self.model = None
-        self.is_trained = False
-    
-    def train(self, historical_data: List[Dict]) -> None:
-        """
-        Train ML model on historical race data.
-        
-        Args:
-            historical_data: List of lap records with features and lap times
-        """
-        # TODO: Implement sklearn RandomForestRegressor or XGBoost
-        # Features: compound_encoded, lap_number, fuel_load, track_temp, track_id
-        # Target: lap_time
-        pass
-    
-    def predict(self, features: Dict) -> float:
-        """
-        Predict lap time using trained ML model.
-        
-        Args:
-            features: Dictionary of input features
-            
-        Returns:
-            Predicted lap time
-        """
-        if not self.is_trained:
-            raise ValueError("Model must be trained before prediction")
-        
-        # TODO: Implement prediction
-        return 0.0
+    def optimal_pit_window(self, compound: TireCompound, max_stint_length: int = 60) -> Tuple[int, int]:
+        """(earliest, latest) sensible stop laps: 65% of cliff .. the cliff."""
+        cliff = self.cliff_lap(compound)
+        earliest = max(1, int(round(cliff * 0.65)))
+        latest = max(earliest, min(max_stint_length, int(round(cliff))))
+        return earliest, latest
 
 
 if __name__ == "__main__":
-    # Example usage and validation
-    print("=== F1 Tire Degradation Model Demo ===\n")
-    
-    # Initialize model for a typical track
-    model = TireDegradationModel(
-        track_temp=32.0,
-        track_abrasiveness=1.1,  # Slightly abrasive (e.g., Silverstone)
-        base_lap_time=90.0
-    )
-    
-    # Compare compounds over 30 laps
-    compounds = [TireCompound.SOFT, TireCompound.MEDIUM, TireCompound.HARD]
-    
-    for compound in compounds:
-        print(f"\n{compound.value} Tire Profile:")
-        print("-" * 50)
-        
-        profile = model.generate_stint_profile(compound, stint_length=30)
-        
-        # Show key laps
-        for lap_data in [profile[0], profile[9], profile[19], profile[29]]:
-            print(f"Lap {lap_data['lap']:2d}: "
-                  f"{lap_data['lap_time']:.3f}s "
-                  f"(+{lap_data['delta_to_new']:.3f}s) "
-                  f"Deg: {lap_data['degradation']:.1%}")
-        
-        # Optimal pit window
-        early, late = model.optimal_pit_window(compound)
-        print(f"Optimal pit window: Laps {early}-{late}")
+    model = TireDegradationModel(track_temp=32.0, track_abrasiveness=1.1, base_lap_time=90.0)
+    for c in (TireCompound.SOFT, TireCompound.MEDIUM, TireCompound.HARD):
+        prof = model.generate_stint_profile(c, 35)
+        print(c.value, [round(p["lap_time"], 2) for p in prof[::5]], "window", model.optimal_pit_window(c))
