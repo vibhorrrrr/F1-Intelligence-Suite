@@ -6,7 +6,7 @@ Includes overtaking difficulty, DRS effects, and competitive positioning.
 """
 
 import numpy as np
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List
 from dataclasses import dataclass
 from enum import Enum
 

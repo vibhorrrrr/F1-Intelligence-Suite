@@ -9,7 +9,7 @@ from engine.pit_optimizer import PitStrategyOptimizer
 from engine.tire_model import FUEL_PER_LAP_KG, START_FUEL_KG, TireDegradationModel
 from track_configs import TRACK_DATABASE
 from ui.components import callout, graph, kpi, loading, page_head, panel, slider, stint_bar
-from ui.theme import ACCENT, RANK, TEXT_3, fmt_race_time
+from ui.theme import RANK, TEXT_3, fmt_race_time
 
 TRACKS = sorted(TRACK_DATABASE)
 DEFAULT = "Bahrain" if "Bahrain" in TRACK_DATABASE else TRACKS[0]

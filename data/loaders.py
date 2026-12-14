@@ -6,9 +6,7 @@ using FastF1 and other data sources.
 """
 
 import pandas as pd
-import numpy as np
-from typing import Dict, List, Optional, Tuple
-from datetime import datetime
+from typing import Dict, Optional
 import warnings
 
 warnings.filterwarnings('ignore')

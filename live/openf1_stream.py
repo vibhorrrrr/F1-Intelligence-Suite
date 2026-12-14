@@ -6,7 +6,6 @@ and update strategy predictions live during a race.
 """
 
 import requests
-import json
 import time
 import numpy as np
 from typing import Dict, List, Optional, Callable

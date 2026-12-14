@@ -7,8 +7,7 @@ for F1 race data to prepare it for analysis and modeling.
 
 import pandas as pd
 import numpy as np
-from typing import Dict, List, Optional, Tuple
-from datetime import timedelta
+from typing import Dict, List, Tuple
 
 
 class F1DataPreprocessor:

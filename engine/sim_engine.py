@@ -6,15 +6,14 @@ complete race strategies and provide real-time strategic recommendations.
 """
 
 import numpy as np
-from typing import Dict, List, Optional, Tuple
-from dataclasses import dataclass, field
-from datetime import datetime
+from typing import Dict, List, Optional
+from dataclasses import dataclass
 
 from engine.tire_model import TireCompound, TireDegradationModel
-from engine.pit_optimizer import PitStrategyOptimizer, RaceStrategy, PitStopEvent
+from engine.pit_optimizer import PitStrategyOptimizer, RaceStrategy
 from engine.fuel_model import FuelModel, ERSModel
 from engine.weather_model import WeatherModel, WeatherState, WeatherCondition, TrackCondition
-from engine.opponent_model import OpponentPaceModel, Driver, OpponentState, TeamTier
+from engine.opponent_model import OpponentPaceModel, OpponentState
 
 
 @dataclass
@@ -139,7 +138,6 @@ class F1SimulationEngine:
         print(f"Strategy: {strategy}")
         
         # Initialize race state
-        current_lap = 1
         current_position = starting_position
         current_compound = strategy.stint_compounds[0]
         tire_age = 0
@@ -222,10 +220,8 @@ class F1SimulationEngine:
                 risk_events.append(f"Lap {lap}: Low fuel warning ({fuel_load:.1f} kg)")
 
             # Pit stop at the end of this lap: new tyres from the next lap
-            pit_this_lap = False
             if stint_index < len(strategy.pit_stops):
                 if lap == strategy.pit_stops[stint_index].lap:
-                    pit_this_lap = True
                     
                     # Pit stop
                     total_time += self.config.pit_loss_time

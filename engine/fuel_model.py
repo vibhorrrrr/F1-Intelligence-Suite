@@ -6,7 +6,7 @@ and fuel-saving modes for race strategy optimization.
 """
 
 import numpy as np
-from typing import Dict, List, Optional
+from typing import Dict, List
 from dataclasses import dataclass
 
 
@@ -192,7 +192,7 @@ class FuelModel:
         """
         # Calculate minimum fuel needed
         min_fuel_normal = self.calculate_required_fuel(race_laps, "NORMAL", 0.0)
-        min_fuel_saving = self.calculate_required_fuel(race_laps, "SAVING", 0.0)
+        self.calculate_required_fuel(race_laps, "SAVING", 0.0)
         
         # Strategy 1: Start with less fuel, use normal mode
         strategy_1_fuel = min_fuel_normal + target_finish_fuel

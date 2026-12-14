@@ -9,10 +9,9 @@ This module models weather effects on race strategy, including:
 """
 
 import numpy as np
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 from dataclasses import dataclass
 from enum import Enum
-from datetime import datetime, timedelta
 
 
 class WeatherCondition(Enum):

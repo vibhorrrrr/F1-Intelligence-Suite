@@ -6,7 +6,7 @@ handling, final classification, and restart capabilities.
 """
 
 import numpy as np
-from typing import Dict, List, Optional
+from typing import Dict, List
 from dataclasses import dataclass, field
 from datetime import datetime
 import copy

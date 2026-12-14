@@ -21,16 +21,14 @@ to the strategy and not to luck. That also makes ``P(fastest)`` meaningful.
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 import numpy as np
 
 from engine.pit_optimizer import RaceStrategy
 from engine.tire_model import (
-    FUEL_EFFECT_S_PER_KG,
     FUEL_PER_LAP_KG,
     START_FUEL_KG,
-    TireCompound,
     TireDegradationModel,
 )
 

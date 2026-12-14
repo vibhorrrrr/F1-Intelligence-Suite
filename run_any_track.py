@@ -3,7 +3,7 @@ Interactive Track Selector - Simulate any F1 circuit!
 """
 
 import sys
-from track_configs import TRACK_DATABASE, get_track_config, list_all_tracks, get_track_info
+from track_configs import get_track_config, list_all_tracks, get_track_info
 from engine.sim_engine import F1SimulationEngine
 
 def print_header(text):
@@ -24,7 +24,7 @@ def display_track_menu():
     for i, track in enumerate(tracks, 1):
         print(f"  {i:2d}. {track}")
     
-    print(f"\n  0. Exit")
+    print("\n  0. Exit")
     print("\n" + "-"*70)
     
     return tracks
@@ -143,10 +143,10 @@ def simulate_track(track_name, starting_position, max_stops):
         print(f"   Fuel Remaining: {result.fuel_remaining:.1f} kg")
         
         if i == 1:
-            print(f"\n   ⭐ OPTIMAL STRATEGY ⭐")
+            print("\n   ⭐ OPTIMAL STRATEGY ⭐")
             
             # Show pit stops
-            print(f"\n   Pit Stops:")
+            print("\n   Pit Stops:")
             for j, stop in enumerate(result.strategy.pit_stops, 1):
                 print(f"     Stop {j}: Lap {stop.lap} ({stop.in_compound.value} → {stop.out_compound.value})")
         

@@ -9,7 +9,7 @@ from engine.race_replay import ReplayConfig, simulate_field
 from engine.tire_model import TireCompound as C, TireDegradationModel
 from track_configs import TRACK_DATABASE
 from ui.components import callout, graph, page_head, panel, tyre
-from ui.theme import TEXT_3, WARN, tyre_color
+from ui.theme import WARN, tyre_color
 
 TRACKS = sorted(TRACK_DATABASE)
 DEFAULT = "Bahrain" if "Bahrain" in TRACK_DATABASE else TRACKS[0]
